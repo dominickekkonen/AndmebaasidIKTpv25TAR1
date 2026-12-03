@@ -110,10 +110,9 @@ CREATE TABLE tblArveldusarve (
     Omanik nvarchar(30),
     Saldo decimal(10,2) not null
 );
-select * from tblArveldusarve
 
-insert into tblArveldusarve(KontoID,KliendiNr,Omanik) 
-values(1,101,24,'Pärnu mnt 56','Tallinn',10259)
+insert into tblArveldusarve(KontoID,KliendiNr,Omanik,Saldo) 
+values(1,201,'Mari Maasikas',500.00)
 
 --teine tabel
 CREATE TABLE tblHoiusarve (
@@ -122,7 +121,121 @@ CREATE TABLE tblHoiusarve (
     Omanik nvarchar(30),
     Saldo decimal(10,2) not null
 );
+
+insert into tblHoiusarve(KontoID,KliendiNr,Omanik,Saldo) 
+values(1,201,'Mari Maasikas',1000.00)
+
+select * from tblArveldusarve
 select * from tblHoiusarve
 
-insert into tblPhysicalAddress(KontoID,KliendiNr,Omanik)
-values(1,101,24,'Pärnu mnt 56','Tallinn',10259)
+--protseduur
+
+CREATE PROCEDURE spUlekanne
+AS
+BEGIN
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        UPDATE tblHoiusarve
+        SET Saldo = Saldo - 200.00
+        WHERE KliendiNr = 201;
+
+        UPDATE tblArveldusarve
+        SET Saldo = Saldo + 200.00
+        WHERE KliendiNr = 201;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH;
+END;
+
+--käivita protseduur
+EXEC spUlekanne
+select * from tblArveldusarve
+select * from tblHoiusarve
+
+--check pirangud
+ALTER TABLE dbo.tblArveldusarve
+ADD CONSTRAINT CK_Arveldusarve_Saldo
+CHECK (Saldo >= 0);
+
+ALTER TABLE dbo.tblHoiusarve
+ADD CONSTRAINT CK_Hoiusarve_Saldo
+CHECK (Saldo >= 0);
+
+--protseduuri muudamine
+ALTER PROCEDURE spUlekanne
+AS
+BEGIN
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        UPDATE tblHoiusarve
+        SET Saldo = Saldo + 1000.00
+        WHERE KliendiNr = 201;
+
+        UPDATE tblArveldusarve
+        SET Saldo = Saldo - 1000.00
+        WHERE KliendiNr = 201;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH;
+END;
+
+--käivita protseduur
+EXEC spUlekanne
+select * from tblHoiusarve
+select * from tblArveldusarve
+
+--ilma protseduuri
+UPDATE tblArveldusarve
+SET Saldo = Saldo - 1000.00
+WHERE KliendiNr = 201;
+
+UPDATE tblHoiusarve
+SET Saldo = Saldo - 1000.00
+WHERE KliendiNr = 201;
+
+select * from tblHoiusarve
+select * from tblArveldusarve
+
+--summa paraameter
+ALTER PROCEDURE spUlekanne
+    @Summa DECIMAL(10,2)
+AS
+BEGIN
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        UPDATE tblHoiusarve
+        SET Saldo = Saldo + @Summa
+        WHERE KliendiNr = 201;
+
+        UPDATE tblArveldusarve
+        SET Saldo = Saldo - @Summa
+        WHERE KliendiNr = 201;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH;
+END;
+
+--käivita protseduur
+EXEC dbo.spUlekanne @Summa = 50;
+SELECT * FROM dbo.tblHoiusarve;
+SELECT * FROM dbo.tblArveldusarve;
