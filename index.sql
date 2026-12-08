@@ -32,3 +32,23 @@ WHERE Salary > 5000 AND Salary < 7000;
 --loome index
 CREATE INDEX IX_tblEmployee_Salary
 ON tblEmployee (Salary ASC);
+
+EXECUTE sp_helpindex tblEmployee;
+
+DROP INDEX tblEmployee.IX_tblEmployee_City_GUI;
+-- teine kirjaviis:
+-- DROP INDEX IX_tblEmployee_City_GUI ON tblEmployee;
+EXECUTE sp_helpindex tblEmployee;
+
+--index suures tabelis
+SET NOCOUNT ON;
+DECLARE @i int = 100;
+WHILE @i < 20100
+BEGIN
+    INSERT INTO tblEmployee
+    VALUES (@i, 'Nimi' + CAST(@i AS nvarchar(10)), 'Perenimi',
+            1000 + (@i * 37) % 9000, 'Male', 'Linn');
+    SET @i = @i + 1;
+END;
+
+SELECT * FROM tblEmployee
