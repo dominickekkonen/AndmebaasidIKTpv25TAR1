@@ -52,3 +52,42 @@ BEGIN
 END;
 
 SELECT * FROM tblEmployee
+
+--kontrolli primaarvõtme indeksit
+EXECUTE sp_helpindex 'dbo.tblEmployee';
+
+SELECT TOP 20 Id, FirstName, LastName
+FROM dbo.tblEmployee;
+
+--proovin luua teine klastreeritud indeks
+DROP INDEX IX_tblEmployee_Salary ON dbo.tblEmployee;
+DROP INDEX IX_tblEmployee_cf46594ae73264e3659b ON dbo.tblEmployee;
+CREATE CLUSTERED INDEX IX_tblEmployee_LastName ON dbo.tblEmployee (LastName);
+
+SELECT COUNT(*) AS Ridu FROM dbo.tblEmployee;
+SELECT COUNT(*) AS Ridu FROM dbo.ProspectiveBuyer;
+
+SELECT TOP 10 Id, FirstName, LastName, Salary, Gender, City
+FROM dbo.DimEmployee;
+
+
+-- 1) vaata primaarvõtme nime
+EXECUTE sp_helpindex 'dbo.ProspectiveBuyer';
+
+-- 2) eemalda primaarvõti (asenda nimi sp_helpindex tulemusega)
+ALTER TABLE dbo.ProspectiveBuyer
+DROP CONSTRAINT PK_ProspectiveBuyer_ProspectiveBuyerKey;
+
+-- 3) loo klastreeritud ühendindeks
+CREATE CLUSTERED INDEX IX_ProspectiveBuyer_Gender_YearlyIncome
+ON dbo.ProspectiveBuyer (Gender DESC, YearlyIncome ASC);
+
+SELECT TOP 20 ProspectiveBuyerKey, FirstName, Gender, YearlyIncome
+FROM dbo.ProspectiveBuyer;
+
+-- 4) taasta algne olukord
+DROP INDEX IX_ProspectiveBuyer_Gender_YearlyIncome ON dbo.ProspectiveBuyer;
+
+ALTER TABLE dbo.ProspectiveBuyer
+ADD CONSTRAINT PK_ProspectiveBuyer_ProspectiveBuyerKey
+PRIMARY KEY CLUSTERED (ProspectiveBuyerKey);
